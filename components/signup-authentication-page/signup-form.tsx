@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils"
+import { cn, isAllowedConnectWebAuthEmail } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -40,7 +40,7 @@ export function SignUpForm({
     const router = useRouter();
 
     // Auth Context
-    const { signup, checkExistingUserData } = useAuth();
+    const { signup, checkExistingUserData, refreshUserData } = useAuth();
 
     // Theme support
     const { theme, resolvedTheme } = useTheme();
@@ -143,9 +143,9 @@ export function SignUpForm({
             return;
         }
 
-        // @ Email Validation
-        if (!trimmedEmail.includes('@gmail.com')) {
-            setErrorMessage('Please enter a valid email address');
+        // UFH student email (@ufh.ac.za) or authorized address
+        if (!isAllowedConnectWebAuthEmail(trimmedEmail)) {
+            setErrorMessage('Please use your UFH student email (ending in @ufh.ac.za)');
             setIsLoading(false);
             return;
         }
@@ -154,7 +154,7 @@ export function SignUpForm({
         if (trimmedEmail.length < 4) {
             setErrorMessage('Email must be at least 4 characters long');
             setIsLoading(true);
-            if (trimmedEmail.includes('@gmail.com')) {
+            if (isAllowedConnectWebAuthEmail(trimmedEmail)) {
                 setIsEmailValid(true);
                 setIsLoading(false);
             } else {
@@ -204,10 +204,12 @@ export function SignUpForm({
                 // If no existing data found, proceed with signup
                 return signup(lowercaseUsername, trimmedEmail, trimmedPassword, trimmedFullName, structure);
             })
-            .then(result => {
+            .then(async (result) => {
                 if (result && result.success) {
-                    // Redirect to OTP verification page with email parameter
-                    router.push(`/authentication/otp?email=${encodeURIComponent(trimmedEmail)}`);
+                    // OTP flow (disabled — see OTP_IMPLEMENTATION_RESTORE.md)
+                    // router.push(`/authentication/otp?email=${encodeURIComponent(trimmedEmail)}`);
+                    await refreshUserData();
+                    router.push('/home');
                 } else if (result) {
                     setErrorMessage(result.message);
                 }
@@ -307,7 +309,7 @@ export function SignUpForm({
             setIsEmailValid(null);
             return;
         }
-        setIsEmailValid(email.includes('@gmail.com'));
+        setIsEmailValid(isAllowedConnectWebAuthEmail(email));
     }, [email]);
 
 

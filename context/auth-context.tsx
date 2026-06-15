@@ -2,6 +2,7 @@
 
 // Imports
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { API_BASE_URL } from '@/lib/api-config';
 import { useAppDispatch, useAppSelector } from '../redux/hooks';
 import { setUser } from '../redux/user-store/userSlice';
 
@@ -60,7 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const jwtToken = localStorage.getItem('jwt_token');
 
         // Fetching Current User
-        fetch(`${process.env.NEXT_PUBLIC_CHECK_AUTH_STATUS || 'http://localhost:8000/somaapp/user/'}`, {
+        fetch(`${process.env.NEXT_PUBLIC_CHECK_AUTH_STATUS || `${API_BASE_URL}/somaapp/user/`}`, {
             credentials: 'include',
             headers: jwtToken ? {
                 'Authorization': `Bearer ${jwtToken}`
@@ -141,7 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const login = (email: string, password: string) => {
         const trimmedEmail = email.trim();
         const trimmedPassword = password.trim();
-        return fetch(`${process.env.NEXT_PUBLIC_LOGIN || 'http://localhost:8000/somaapp/login/'}`, {
+        return fetch(`${process.env.NEXT_PUBLIC_LOGIN || `${API_BASE_URL}/somaapp/login/`}`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -159,18 +160,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                     };
                 }
 
-                if (content.otp_required) {
-                    // Credentials are correct and OTP has been sent.
-                    // Do NOT mark the user as authenticated yet.
+                if (content.jwt) {
+                    localStorage.setItem('jwt_token', content.jwt);
                     return {
                         success: true,
-                        message: content.message || 'OTP sent to your email. Please verify to continue.',
-                        otpRequired: true,
-                        email: content.email || trimmedEmail,
+                        message: content.message || 'Login successful.',
+                        otpRequired: false,
                     };
                 }
 
-                // Fallback: unexpected successful response without otp_required
+                // OTP path (disabled) — restore when re-enabling backend OTP login
+                // if (content.otp_required) {
+                //     return {
+                //         success: true,
+                //         message: content.message || 'OTP sent to your email. Please verify to continue.',
+                //         otpRequired: true,
+                //         email: content.email || trimmedEmail,
+                //     };
+                // }
+
                 return {
                     success: false,
                     message: content.error || 'Unexpected login response. Please try again.',
@@ -188,7 +196,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // Check Existing User Data Function
     const checkExistingUserData = (username: string, email: string) => {
-        return fetch(`${process.env.NEXT_PUBLIC_CHECK_EXISTING_USER || 'http://localhost:8000/somaapp/check-existing-user/'}`, {
+        return fetch(`${process.env.NEXT_PUBLIC_CHECK_EXISTING_USER || `${API_BASE_URL}/somaapp/check-existing-user/`}`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -239,7 +247,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             signupData.structure = structure;
         }
         
-        return fetch(`${process.env.NEXT_PUBLIC_SIGNUP || 'http://localhost:8000/somaapp/signup/'}`, {
+        return fetch(`${process.env.NEXT_PUBLIC_SIGNUP || `${API_BASE_URL}/somaapp/signup/`}`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -256,10 +264,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                     };
                 }
 
-                // Backend returns message, user_id, and email when user is created and OTP is sent.
+                if (content.jwt) {
+                    localStorage.setItem('jwt_token', content.jwt);
+                }
+
                 return {
                     success: true,
-                    message: content.message || 'User created successfully. OTP sent to email.',
+                    message: content.message || 'User created successfully.',
                     email: content.email || email,
                 };
             })
@@ -272,9 +283,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             });
     };
 
-    // Verify OTP Function
+    // Verify OTP Function (disabled — endpoint returns 501; kept for restoration)
     const verifyOTP = (email: string, otpCode: string) => {
-        const baseUrl = process.env.NEXT_PUBLIC_VERIFY_OTP || 'http://localhost:8000';
+        const baseUrl = process.env.NEXT_PUBLIC_VERIFY_OTP || API_BASE_URL;
         return fetch(`${baseUrl}/somaapp/verify-otp/`, {
             method: 'POST',
             headers: {
@@ -311,9 +322,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             });
     };
 
-    // Resend OTP Function
+    // Resend OTP Function (disabled — resend branch returns 400; kept for restoration)
     const resendOTP = (email: string) => {
-        const baseUrl = process.env.NEXT_PUBLIC_RESEND_OTP || 'http://localhost:8000';
+        const baseUrl = process.env.NEXT_PUBLIC_RESEND_OTP || API_BASE_URL;
         return fetch(`${baseUrl}/somaapp/signup/`, {
             method: 'POST',
             headers: {
@@ -364,7 +375,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Logout Function
     const logout = async () => {
         try {
-            const response = await fetch(`${process.env.NEXT_PUBLIC_LOGOUT || 'http://localhost:8000/somaapp/logout/'}`, {
+            const response = await fetch(`${process.env.NEXT_PUBLIC_LOGOUT || `${API_BASE_URL}/somaapp/logout/`}`, {
                 method: 'POST',
                 credentials: 'include',
             });

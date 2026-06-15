@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils"
+import { cn, isAllowedConnectWebAuthEmail } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -10,10 +10,6 @@ import { ClipLoader } from 'react-spinners';
 import { CheckCircle2, XCircle, Eye, EyeOff } from "lucide-react"
 import { useAuth } from "@/context/auth-context"
 import { useTheme } from "next-themes";
-
-
-// import AppleLogin from 'react-apple-login';
-
 
 // Login Form
 export function LoginForm({
@@ -33,7 +29,7 @@ export function LoginForm({
     const router = useRouter();
 
     // Login Function
-    const { login } = useAuth();
+    const { login, refreshUserData } = useAuth();
 
     const { theme, resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
@@ -52,9 +48,9 @@ export function LoginForm({
         const trimmedEmail = email.trim();
         const trimmedPassword = password.trim();
 
-        // @ Email Validation
-        if (!trimmedEmail.includes('@gmail.com')) {
-            setErrorMessage('Please enter a valid email address');
+        // UFH student email (@ufh.ac.za) or authorized address
+        if (!isAllowedConnectWebAuthEmail(trimmedEmail)) {
+            setErrorMessage('Please use your UFH student email (ending in @ufh.ac.za)');
             setIsLoading(false);
             return;
         }
@@ -63,7 +59,7 @@ export function LoginForm({
         if (trimmedEmail.length < 4) {
             setErrorMessage('Email must be at least 4 characters long');
             setIsLoading(true);
-            if (trimmedEmail.includes('@gmail.com')) {
+            if (isAllowedConnectWebAuthEmail(trimmedEmail)) {
                 setIsEmailValid(true);
                 setIsLoading(false);
             } else {
@@ -96,13 +92,15 @@ export function LoginForm({
 
         // Login Function (From Auth Provider)
         login(trimmedEmail, trimmedPassword)
-            .then(result => {
-                if (result.success && result.otpRequired) {
-                    // Redirect to OTP verification page with email parameter
-                    const targetEmail = result.email || trimmedEmail;
-                    router.push(`/authentication/otp?email=${encodeURIComponent(targetEmail)}&mode=login`);
-                } else if (result.success) {
-                    // Fallback: in case backend ever returns a direct success without OTP
+            .then(async (result) => {
+                // OTP redirect (disabled — see OTP_IMPLEMENTATION_RESTORE.md)
+                // if (result.success && result.otpRequired) {
+                //     const targetEmail = result.email || trimmedEmail;
+                //     router.push(`/authentication/otp?email=${encodeURIComponent(targetEmail)}&mode=login`);
+                //     return;
+                // }
+                if (result.success) {
+                    await refreshUserData();
                     router.push('/home');
                 } else {
                     setErrorMessage(result.message);
@@ -123,7 +121,7 @@ export function LoginForm({
             setIsEmailValid(null);
             return;
         }
-        setIsEmailValid(email.includes('@gmail.com'));
+        setIsEmailValid(isAllowedConnectWebAuthEmail(email));
     }, [email]);
 
 
