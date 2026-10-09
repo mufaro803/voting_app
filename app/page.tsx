@@ -1,54 +1,51 @@
 "use client"
 
 // Imports
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/context/auth-context";
-import { useEffect } from "react";
-import { GalleryVerticalEnd } from "lucide-react";
-import { motion } from "framer-motion";
-import { useAppSelector } from "@/redux/hooks";
+import { motion } from "framer-motion"
+import { AuthTabs } from "@/components/authentication/auth-tabs"
+import { useRouter } from "next/navigation"
+import { useEffect, Suspense } from "react"
+import { useAuth } from "@/context/auth-context"
+import { ClipLoader } from "react-spinners"
 
-
-
-// Landing Page
+// Unified Login / Registration Landing Page
 export default function LandingPage() {
+    const router = useRouter()
+    const { isAuthenticated, emailVerified, loading } = useAuth()
 
-    // State Variables
-    const { isAuthenticated, loading } = useAuth();
-    const userData = useAppSelector((state) => state.user);
-
-    // Router
-    const router = useRouter();
-
-
-    // useEffect For Redirecting Logic To Home Page Or Login Page
+    // Redirect verified users to home
     useEffect(() => {
-        let timeout: NodeJS.Timeout;
-        if (!loading) {
-            timeout = setTimeout(() => {
-                if (isAuthenticated) {
-                    router.replace('/home');
-                } else {
-                    router.replace('/welcome-to-box');
-                }
-            }, 3000); // 3 seconds delay
+        if (!loading && isAuthenticated && emailVerified) {
+            router.replace("/home")
         }
-        return () => clearTimeout(timeout);
-    }, [isAuthenticated, loading, router, userData]);
+    }, [isAuthenticated, emailVerified, loading, router])
 
+    // Loading state
+    if (loading) {
+        return (
+            <div className="bg-muted flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
+                <ClipLoader color="#000" size={50} />
+            </div>
+        )
+    }
 
-    // The Loading Page
+    // If already authenticated, don't render while redirecting
+    if (isAuthenticated && emailVerified) {
+        return null
+    }
+
     return (
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 min-h-screen bg-[rgb(255,255,255)]">
-
-            {/* Logo */}
+        <div className="bg-muted flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
             <motion.div
-                initial={{ opacity: 0, y: 100 }}
+                className="flex w-full flex-col items-center gap-6"
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5 }}
             >
-                <img src="/icons8-box-800.png" alt="Logo" className="w-40 h-40" />
+                <Suspense fallback={<ClipLoader color="#000" size={40} />}>
+                    <AuthTabs />
+                </Suspense>
             </motion.div>
         </div>
     )
-}
+}

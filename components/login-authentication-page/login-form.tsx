@@ -259,7 +259,7 @@ export function LoginForm({
                             {/* Signup Link */}
                             <div className="text-center text-sm text-primary">
                                 Don&apos;t have an account?{" "}
-                                <Link href="/authentication/signup" className="underline underline-offset-4 text-primary">
+                                <Link href="/" className="underline underline-offset-4 text-primary">
                                     Sign Up
                                 </Link>
                             </div>

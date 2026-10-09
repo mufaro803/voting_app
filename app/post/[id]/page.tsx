@@ -692,7 +692,7 @@ export default function PostDetailsPage() {
                                         <Button
                                             size="sm"
                                             variant="outline"
-                                            onClick={() => router.push('/authentication/login')}
+                                            onClick={() => router.push('/')}
                                         >
                                             Log In to Comment
                                         </Button>

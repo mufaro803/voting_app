@@ -11,7 +11,7 @@ export default function OTPVerificationPage() {
     const router = useRouter()
 
     useEffect(() => {
-        router.replace("/authentication")
+        router.replace("/")
     }, [router])
 
     return null

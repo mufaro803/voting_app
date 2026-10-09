@@ -288,7 +288,7 @@ export default function AddPage() {
                 if (!currentUser.id || !isAuthenticated || !isAuthValid) {
                     alert('Please log in to create a post. Redirecting to login page...');
                     setIsPosting(false);
-                    router.push('/authentication');
+                    router.push('/');
                     return;
                 }
                 // For now, let's test without media files to debug the basic functionality

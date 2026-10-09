@@ -45,7 +45,7 @@ export default function BoxLanding() {
                     transition={{ delay: 0.6, duration: 0.7 }}
                     className="flex flex-col items-center"
                 >
-                    <Link href="/authentication">
+                    <Link href="/">
                         <button className="bg-black cursor-pointer hover:bg-gray-900 text-white font-bold py-3 px-8 rounded-full text-lg shadow-md transition-all duration-200">
                             Get Started
                         </button>

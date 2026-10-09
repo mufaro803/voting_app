@@ -707,7 +707,7 @@ export const Header = () => {
                 <div className="flex items-center gap-4">
                     {width > 500 && (
                         <motion.button
-                            onClick={() => router.push("/authentication/signup")}
+                            onClick={() => router.push("/")}
                             whileHover={{ scale: 1.1 }}
                             whileTap={{ scale: 0.95 }}
                             className="text-sm bg-secondary text-white px-4 py-2 rounded-xl hover:opacity-90 transition-opacity cursor-pointer font-playfair-display"
@@ -720,7 +720,7 @@ export const Header = () => {
                     )}
 
                     <motion.a
-                        onClick={() => router.push("/authentication")}
+                        onClick={() => router.push("/")}
                         className="text-sm text-white hover:text-white/80 transition-colors cursor-pointer font-playfair-display"
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -787,7 +787,7 @@ export const Header = () => {
                 <div className="flex flex-row justify-center items-center gap-4">
                     {/* Get Started Button */}
                     <motion.button
-                        onClick={() => router.push("/authentication/signup")}
+                        onClick={() => router.push("/")}
                         whileHover={{ scale: 1.1 }}
                         whileTap={{ scale: 0.95 }}
                         className={`z-100 mt-8 bg-secondary text-secondary-foreground px-6 py-3 rounded-4xl font-medium hover:opacity-90 transition-opacity cursor-pointer font-playfair-display
@@ -926,7 +926,7 @@ export const Header = () => {
                             </div>
                         </div>
                         <motion.button
-                            onClick={() => router.push("/authentication/signup/")}
+                            onClick={() => router.push("/")}
                             whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.95 }}
                             className={`bg-secondary text-secondary-foreground p-2 px-6 rounded-4xl font-medium hover:opacity-90 transition-opacity mt-auto cursor-pointer
@@ -997,7 +997,7 @@ export const Header = () => {
                             </div>
                         </div>
                         <motion.button
-                            onClick={() => router.push("/authentication/signup/")}
+                            onClick={() => router.push("/")}
                             whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.95 }}
                             className={`bg-secondary text-secondary-foreground p-2 px-6 rounded-4xl font-medium hover:opacity-90 transition-opacity mt-auto cursor-pointer

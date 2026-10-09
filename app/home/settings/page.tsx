@@ -570,7 +570,7 @@ export default function SettingsPage() {
                         <div className="w-full flex flex-col items-center justify-center p-8 text-center">
                             <h2 className="text-2xl font-bold mb-4">Authentication Required</h2>
                             <p className="text-gray-600 mb-6">Please log in to view this settings page.</p>
-                            <Link href="/authentication">
+                            <Link href="/">
                                 <Button className="bg-secondary text-secondary-foreground hover:bg-secondary/90">
                                     Login To Continue
                                 </Button>

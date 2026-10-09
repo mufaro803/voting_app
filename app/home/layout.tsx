@@ -148,7 +148,7 @@ export default function HomeLayout({
                                     className="text-red-600 cursor-pointer focus:text-red-600"
                                     onClick={async () => {
                                         await logout();
-                                        window.location.href = '/authentication';
+                                        window.location.href = '/';
                                     }}
                                 >
                                     <LogOut className="mr-2 h-4 w-4" />
@@ -277,7 +277,7 @@ export default function HomeLayout({
                                                     <button
                                                         onClick={async () => {
                                                             await logout();
-                                                            window.location.href = '/authentication';
+                                                            window.location.href = '/';
                                                         }}
                                                         className="flex items-center gap-3 p-2 hover:bg-muted rounded-md w-full text-left text-red-600 cursor-pointer"
                                                     >
@@ -373,7 +373,7 @@ export default function HomeLayout({
                                     className="text-red-600 cursor-pointer focus:text-red-600"
                                     onClick={async () => {
                                         await logout();
-                                        window.location.href = '/authentication';
+                                        window.location.href = '/';
                                     }}
                                 >
                                     <LogOut className="mr-2 h-4 w-4" />

@@ -206,7 +206,7 @@ export function ResetPasswordForm({
                             {/* Back To Login Link */}
                             <div className="text-center text-sm text-primary">
                                 Remember your password?{" "}
-                                <Link href="/authentication" className="underline underline-offset-4 text-primary">
+                                <Link href="/" className="underline underline-offset-4 text-primary">
                                     Login
                                 </Link>
                             </div>

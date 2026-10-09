@@ -481,7 +481,7 @@ export default function EditProfile() {
                             <div className="w-full h-[calc(100vh-6rem)] flex flex-col items-center justify-center p-8 text-center">
                                 <h2 className="text-2xl font-bold mb-4">Authentication Required</h2>
                                 <p className="text-gray-600 mb-6">Please log in to edit profile page.</p>
-                                <Link href="/authentication">
+                                <Link href="/">
                                     <Button className="bg-secondary text-secondary-foreground hover:bg-secondary/90">
                                         Login To Continue
                                     </Button>

@@ -1,5 +1,5 @@
 import { UserCircleIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import { LogOut, Users, Flag, BarChart3 } from "lucide-react";
+import { LogOut, Users, Flag, BarChart3, LayoutDashboard } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "../../context/auth-context";
 import { motion } from "framer-motion";
@@ -43,7 +43,7 @@ export function UserSidebar({ isOpen, onClose }: UserSidebarProps) {
                         <p className="text-sm text-gray-600 text-center">
                             Create an account or login to access your profile and settings.
                         </p>
-                        <Link href="/authentication" className="w-full flex justify-center">
+                        <Link href="/" className="w-full flex justify-center">
                             <Button 
                                 className="w-[160px] bg-secondary text-white hover:bg-secondary/90 cursor-pointer"
                                 onClick={onClose}
@@ -81,6 +81,10 @@ export function UserSidebar({ isOpen, onClose }: UserSidebarProps) {
                                     <BarChart3 className="h-5 w-5 text-primary" />
                                     <span>Polls</span>
                                 </Link>
+                                <Link href="/admin" className="flex items-center gap-3 p-2 hover:bg-muted rounded-md">
+                                    <LayoutDashboard className="h-5 w-5 text-primary" />
+                                    <span>Admin Console</span>
+                                </Link>
                             </div>
                         </div>
 
@@ -89,7 +93,7 @@ export function UserSidebar({ isOpen, onClose }: UserSidebarProps) {
                             <button
                                 onClick={async () => {
                                     await logout();
-                                    window.location.href = '/authentication';
+                                    window.location.href = '/';
                                 }}
                                 className="flex items-center gap-3 p-2 hover:bg-muted rounded-md w-full text-left text-red-600"
                             >

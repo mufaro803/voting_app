@@ -85,7 +85,7 @@ export function ChangePasswordForm({
 
                     // Redirecting to the login page after a short delay
                     setTimeout(() => {
-                        router.push('/authentication')
+                        router.push('/')
                     }, 2000)
                 } else {
                     // Setting the error
@@ -235,7 +235,7 @@ export function ChangePasswordForm({
                             {/* Change Password Form Signup Link */}
                             <div className="text-center text-sm text-primary">
                                 Don&apos;t have an account?{" "}
-                                <Link href="/authentication/signup" className="underline underline-offset-4 text-primary">
+                                <Link href="/" className="underline underline-offset-4 text-primary">
                                     Sign up
                                 </Link>
                             </div>
