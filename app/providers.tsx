@@ -6,6 +6,11 @@ import { AuthProvider } from '../context/auth-context';
 import { PersistGate } from 'redux-persist/integration/react';
 import { persistor } from '../redux';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { installMockApi } from '@/lib/mock-api';
+
+// Activate the frontend-only mock API (seed data + fetch interceptor) so the app
+// runs without a backend. Safe on the server (guarded by a window check).
+installMockApi();
 
 // Create a client
 const queryClient = new QueryClient({

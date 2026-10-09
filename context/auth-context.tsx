@@ -226,6 +226,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // 1. Check Hardcoded Mock Users First
         const matchedMockUser = MOCK_USERS[trimmedEmail];
         if (matchedMockUser) {
+            if (trimmedPassword !== matchedMockUser.password) {
+                return {
+                    success: false,
+                    message: 'Incorrect password for this account.',
+                };
+            }
             activateMockUser(matchedMockUser);
             return {
                 success: true,
