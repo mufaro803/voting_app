@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import { AppSidebar } from "@/components/DashboardPage/app-sidebar"
 import { ChartAreaInteractive } from "@/components/DashboardPage/chart-area-interactive"
 import { DataTable } from "@/components/DashboardPage/data-table"
@@ -9,10 +10,75 @@ import {
   SidebarInset,
   SidebarProvider,
 } from "@/components/ui/sidebar"
+import { API_BASE_URL } from "@/lib/api-config"
 
-import data from "./data.json"
+type TableRow = {
+  id: number
+  header: string
+  type: string
+  status: string
+  target: string
+  limit: string
+  reviewer: string
+}
 
 export default function Page() {
+  const [rows, setRows] = useState<TableRow[]>([])
+
+  useEffect(() => {
+    let cancelled = false
+
+    const load = async () => {
+      try {
+        const [partiesRes, candidatesRes] = await Promise.all([
+          fetch(`${API_BASE_URL}/somaapp/get-all-parties/`).then((r) => r.json()),
+          fetch(`${API_BASE_URL}/somaapp/get-all-candidates/`).then((r) => r.json()),
+        ])
+        if (cancelled) return
+
+        const parties: Record<string, any>[] = partiesRes.parties || []
+        const candidates: Record<string, any>[] = candidatesRes.candidates || []
+
+        const combined: TableRow[] = [
+          ...parties.map((p) => ({
+            id: Number(p.id),
+            header: p.party_name || "Untitled Party",
+            type: p.structure || "Party",
+            status: "Active",
+            target: String(p.votes ?? 0),
+            limit: String(p.supporters_count ?? p.votes ?? 0),
+            reviewer: p.party_leader || "—",
+          })),
+          ...candidates.map((c) => ({
+            id: 100000 + Number(c.id),
+            header: c.candidate_name || "Untitled Candidate",
+            type: c.structure || "Candidate",
+            status: "Active",
+            target: String(c.votes ?? 0),
+            limit: String(c.supporters_count ?? c.votes ?? 0),
+            reviewer: c.department || "—",
+          })),
+        ]
+
+        const maxVotes = Math.max(0, ...combined.map((r) => Number(r.target)))
+        combined.forEach((r) => {
+          const v = Number(r.target)
+          r.status = v >= maxVotes && v > 0 ? "Leading" : v > 0 ? "Active" : "Registered"
+        })
+
+        combined.sort((a, b) => Number(b.target) - Number(a.target))
+        setRows(combined)
+      } catch {
+        if (!cancelled) setRows([])
+      }
+    }
+
+    load()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   return (
     <SidebarProvider
       className="font-playfair-display"
@@ -33,7 +99,7 @@ export default function Page() {
               <div className="px-4 lg:px-6">
                 <ChartAreaInteractive />
               </div>
-              <DataTable data={data} />
+              <DataTable data={rows} />
             </div>
           </div>
         </div>

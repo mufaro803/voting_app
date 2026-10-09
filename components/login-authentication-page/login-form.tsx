@@ -1,4 +1,4 @@
-import { cn, isAllowedConnectWebAuthEmail } from "@/lib/utils"
+import { cn, isAllowedConnectWebAuthEmail, getLoginRedirect } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -101,7 +101,8 @@ export function LoginForm({
                 // }
                 if (result.success) {
                     await refreshUserData();
-                    router.push('/home');
+                    // Land each role on its dedicated surface (admin / party / candidate / student).
+                    router.push(getLoginRedirect(trimmedEmail));
                 } else {
                     setErrorMessage(result.message);
                 }

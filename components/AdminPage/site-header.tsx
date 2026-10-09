@@ -1,5 +1,8 @@
+import Link from "next/link"
+import { Home } from "lucide-react"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
+import { Button } from "@/components/ui/button"
 
 export function SiteHeader() {
   return (
@@ -12,6 +15,12 @@ export function SiteHeader() {
         />
         <h1 className="text-base font-medium">Dashboard</h1>
         <div className="ml-auto flex items-center gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link href="/home">
+              <Home className="size-4" />
+              <span>Back to Home</span>
+            </Link>
+          </Button>
         </div>
       </div>
     </header>

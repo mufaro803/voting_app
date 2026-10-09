@@ -7,7 +7,7 @@ import {
     UserCircleIcon,
     XMarkIcon,
 } from '@heroicons/react/24/outline';
-import { GalleryVerticalEnd, House, Archive,UserRound,  Inbox, Mic, Plus, UsersRound, Book, FileText, Mic2, BookOpen, Settings, HelpCircle, LogOut, Library, Users, Gift, LinkIcon, Copy } from 'lucide-react';
+import { GalleryVerticalEnd, House, Archive,UserRound,  Inbox, Mic, Plus, UsersRound, Book, FileText, Mic2, BookOpen, Settings, HelpCircle, LogOut, Library, Users, Gift, LinkIcon, Copy, ShieldCheck, Landmark, Megaphone } from 'lucide-react';
 import {
     Sheet,
     SheetContent,
@@ -32,6 +32,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useAuth } from '../../context/auth-context';
 import { useAppSelector } from '@/redux/hooks';
+import { isAdminUser, isPartyUser, isCandidateUser, getDashboardRoute } from '@/lib/utils';
 
 const navigation = [
     { name: 'Home', href: '/home', icon: House },
@@ -59,6 +60,20 @@ export default function HomeLayout({
 
     // User Auth
     const { isAuthenticated } = useAuth();
+
+    // Admin users get an extra Admin Console entry in the navigation.
+    const isAdmin = isAdminUser(currentUser);
+
+    // Role-aware dashboard entry (admin / party / candidate) surfaced in the navigation.
+    const dashboardRoute = getDashboardRoute(currentUser);
+    const dashboardLabel = isAdmin
+        ? 'Admin Console'
+        : isPartyUser(currentUser)
+            ? 'Party Dashboard'
+            : isCandidateUser(currentUser)
+                ? 'Campaign Dashboard'
+                : 'Dashboard';
+    const DashboardIcon = isAdmin ? ShieldCheck : isPartyUser(currentUser) ? Landmark : Megaphone;
 
     return (
         <div className="flex h-screen bg-background font-playfair-display">
@@ -97,6 +112,21 @@ export default function HomeLayout({
                                     </div>
                                 );
                             })}
+                            {dashboardRoute && (
+                                <div className="relative">
+                                    <Link
+                                        href={dashboardRoute}
+                                        className="group relative flex items-center justify-center py-2 text-primary rounded-lg hover:bg-muted"
+                                    >
+                                        <div className="p-1.5 rounded-lg">
+                                            <DashboardIcon className="h-6 w-6" />
+                                        </div>
+                                        <div className="border border-secondary absolute left-full ml-2 px-2 py-1 bg-background text-[rgb(59,130,246)] text-sm rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-[100] rounded-sm pointer-events-none">
+                                            {dashboardLabel}
+                                        </div>
+                                    </Link>
+                                </div>
+                            )}
                         </div>
                     </nav>
 
@@ -142,6 +172,14 @@ export default function HomeLayout({
                                             <span>Profile</span>
                                         </Link>
                                     </DropdownMenuItem>
+                                    {dashboardRoute && (
+                                        <DropdownMenuItem asChild>
+                                            <Link href={dashboardRoute} className="cursor-pointer">
+                                                <DashboardIcon className="mr-2 h-4 w-4" />
+                                                <span>{dashboardLabel}</span>
+                                            </Link>
+                                        </DropdownMenuItem>
+                                    )}
                                 </DropdownMenuGroup>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem 
@@ -367,6 +405,14 @@ export default function HomeLayout({
                                             <span>Settings</span>
                                         </Link>
                                     </DropdownMenuItem>
+                                    {dashboardRoute && (
+                                        <DropdownMenuItem asChild>
+                                            <Link href={dashboardRoute} className="cursor-pointer">
+                                                <DashboardIcon className="mr-2 h-4 w-4" />
+                                                <span>{dashboardLabel}</span>
+                                            </Link>
+                                        </DropdownMenuItem>
+                                    )}
                                 </DropdownMenuGroup>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem 

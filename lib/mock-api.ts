@@ -356,6 +356,43 @@ function paginate(list: AnyRecord[], query: URLSearchParams) {
     };
 }
 
+/** Deterministic 14-day vote-accrual history that ends exactly at `total`. */
+function buildVoteHistory(total: number): { date: string; votes: number }[] {
+    const days = 14;
+    const out: { date: string; votes: number }[] = [];
+    const base = new Date();
+    for (let i = days - 1; i >= 0; i--) {
+        const d = new Date(base);
+        d.setDate(base.getDate() - i);
+        const ratio = (days - 1 - i) / (days - 1); // 0..1 across the window
+        const eased = 0.55 + 0.45 * ratio;
+        out.push({ date: d.toISOString().slice(0, 10), votes: Math.max(0, Math.round(total * eased)) });
+    }
+    if (out.length) out[out.length - 1].votes = total;
+    return out;
+}
+
+/** Party linked to the current demo account (matched by leader name / username). */
+function currentParty(state: MockState, cu: AnyRecord | null): AnyRecord | null {
+    if (!cu) return null;
+    return (
+        state.parties.find((p) => (cu.full_name && p.party_leader === cu.full_name)) ||
+        state.parties.find((p) => p.party_leader === cu.username) ||
+        state.parties.find((p) => p.id === cu.party_id) ||
+        null
+    );
+}
+
+/** Candidate linked to the current demo account (matched by candidate name). */
+function currentCandidate(state: MockState, cu: AnyRecord | null): AnyRecord | null {
+    if (!cu) return null;
+    return (
+        state.candidates.find((c) => (cu.full_name && c.candidate_name === cu.full_name)) ||
+        state.candidates.find((c) => c.id === cu.candidate_id) ||
+        null
+    );
+}
+
 /* -------------------------------------------------------------------------- */
 /*                                ROUTER LOGIC                                */
 /* -------------------------------------------------------------------------- */
@@ -584,6 +621,55 @@ async function handleMock(pathname: string, method: string, init: RequestInit | 
                 total_impressions: imp.total,
                 today_impressions: imp.today,
                 daily_impressions: imp.daily,
+            });
+        }
+
+        /* --------------------------- ROLE DASHBOARDS ---------------------- */
+        case 'get-party-dashboard': {
+            const cu = resolveCurrentUser();
+            const ranked = [...state.parties].sort((a, b) => (b.votes || 0) - (a.votes || 0));
+            // Fall back to the top-ranked party so the dashboard (and its graphs)
+            // are always populated for any demo account, even without a link.
+            const party = currentParty(state, cu) ?? ranked[0] ?? null;
+            if (!party) return json({ error: 'No party is linked to this account.' }, 404);
+            const rank = ranked.findIndex((p) => p.id === party.id) + 1;
+            const posts = cu ? postsForUser(cu.username, cu.email) : [];
+            const engagement = posts.reduce((s, p) => s + (p.upvotes || 0) + (p.downvotes || 0) + (p.comments?.length || 0), 0);
+            return json({
+                message: 'Party dashboard fetched successfully',
+                party,
+                rank,
+                total_parties: state.parties.length,
+                total_votes: party.votes || 0,
+                supporters: party.supporters_count || party.votes || 0,
+                vote_history: buildVoteHistory(party.votes || 0),
+                posts,
+                posts_count: posts.length,
+                engagement,
+            });
+        }
+
+        case 'get-candidate-dashboard': {
+            const cu = resolveCurrentUser();
+            const ranked = [...state.candidates].sort((a, b) => (b.votes || 0) - (a.votes || 0));
+            // Fall back to the top-ranked candidate so the dashboard (and its
+            // graphs) are always populated for any demo account.
+            const candidate = currentCandidate(state, cu) ?? ranked[0] ?? null;
+            if (!candidate) return json({ error: 'No candidacy is linked to this account.' }, 404);
+            const rank = ranked.findIndex((c) => c.id === candidate.id) + 1;
+            const posts = cu ? postsForUser(cu.username, cu.email) : [];
+            const engagement = posts.reduce((s, p) => s + (p.upvotes || 0) + (p.downvotes || 0) + (p.comments?.length || 0), 0);
+            return json({
+                message: 'Candidate dashboard fetched successfully',
+                candidate,
+                rank,
+                total_candidates: state.candidates.length,
+                total_votes: candidate.votes || 0,
+                supporters: candidate.supporters_count || candidate.votes || 0,
+                vote_history: buildVoteHistory(candidate.votes || 0),
+                posts,
+                posts_count: posts.length,
+                engagement,
             });
         }
 
