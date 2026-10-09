@@ -305,6 +305,57 @@ function enrichPost(post: AnyRecord): AnyRecord {
     };
 }
 
+/** Resolve the currently logged-in demo user from localStorage session hints. */
+function resolveCurrentUser(): AnyRecord | null {
+    if (typeof window === 'undefined') return null;
+    const state = getState();
+    const email = (window.localStorage.getItem('mock_user_email') || '').toLowerCase();
+    if (email) {
+        const byEmail = state.users.find((u) => String(u.email).toLowerCase() === email);
+        if (byEmail) return byEmail;
+    }
+    const jwt = window.localStorage.getItem('jwt_token') || '';
+    const match = jwt.match(/mock_jwt(?:_token)?_(.+)$/);
+    if (match) {
+        const username = match[1];
+        return state.users.find((u) => u.username === username) || { username, email: '' };
+    }
+    return email ? { username: email.split('@')[0], email } : null;
+}
+
+/** Posts authored by a given username / email, newest first. */
+function postsForUser(username?: string, email?: string): AnyRecord[] {
+    return getState()
+        .posts.filter((p) => {
+            if (username && p.username === username) return true;
+            if (p.is_anonymous) return false;
+            const pd = p.user_data || {};
+            if (email && String(pd.email || '').toLowerCase() === email.toLowerCase()) return true;
+            if (username && pd.username === username) return true;
+            return false;
+        })
+        .map(enrichPost)
+        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+}
+
+/** Paginate a post list using the ?page=&limit= query params. */
+function paginate(list: AnyRecord[], query: URLSearchParams) {
+    const page = Math.max(1, Number(query.get('page') || 1));
+    const limit = Math.max(1, Number(query.get('limit') || 10));
+    const start = (page - 1) * limit;
+    const slice = list.slice(start, start + limit);
+    return {
+        message: 'Posts fetched successfully',
+        posts: slice,
+        count: slice.length,
+        total: list.length,
+        has_next: start + limit < list.length,
+        has_previous: page > 1,
+        page,
+        limit,
+    };
+}
+
 /* -------------------------------------------------------------------------- */
 /*                                ROUTER LOGIC                                */
 /* -------------------------------------------------------------------------- */
@@ -335,6 +386,39 @@ async function handleMock(pathname: string, method: string, init: RequestInit | 
 
         case 'get-all-users':
             return json({ message: 'Users fetched successfully', users: state.users });
+
+        case 'get-my-posts': {
+            const cu = resolveCurrentUser();
+            const list = cu ? postsForUser(cu.username, cu.email) : [];
+            return json(paginate(list, query));
+        }
+
+        case 'get-user-profile': {
+            const u = state.users.find((x) => x.id === paramId);
+            if (!u) return json({ error: 'User not found' }, 404);
+            return json({
+                id: u.id,
+                username: u.username,
+                email: u.email,
+                full_name: u.full_name || '',
+                profile_picture: u.profile_picture || '',
+                bio: u.bio || '',
+                structure: u.structure || '',
+                user_facebook: u.user_facebook || '',
+                user_instagram: u.user_instagram || '',
+                user_x_twitter: u.user_x_twitter || '',
+                user_threads: u.user_threads || '',
+                user_youtube: u.user_youtube || '',
+                user_linkedin: u.user_linkedin || '',
+                user_tiktok: u.user_tiktok || '',
+            });
+        }
+
+        case 'get-user-posts': {
+            const u = state.users.find((x) => x.id === paramId);
+            const list = u ? postsForUser(u.username, u.email) : [];
+            return json(paginate(list, query));
+        }
 
         case 'get-all-posts': {
             const page = Math.max(1, Number(query.get('page') || 1));
