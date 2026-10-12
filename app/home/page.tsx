@@ -176,13 +176,6 @@ interface Party {
     threads?: string;
 }
 
-// Interface for Parties API response
-interface GetPartiesResponse {
-    message: string;
-    parties: Party[];
-    count: number;
-}
-
 // // Function to fetch all users from backend
 // const fetchAllUsers = async (): Promise<User[]> => {
 //     try {
@@ -384,41 +377,6 @@ const fetchNewerPosts = async (): Promise<Post[]> => {
     }
 };
 
-// Function to fetch all parties from backend
-const fetchAllParties = async (): Promise<Party[]> => {
-    try {
-        // console.log('🔄 Fetching parties from:', `${API_BASE_URL}/somaapp/get-all-parties/`);
-
-        const response = await fetch(`${API_BASE_URL}/somaapp/get-all-parties/`, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            credentials: 'include', // Include cookies for authentication if needed
-        });
-
-        if (!response.ok) {
-            const errorText = await response.text();
-            // console.error('❌ HTTP Error:', response.status, errorText);
-            throw new Error(`HTTP error! status: ${response.status}, message: ${errorText}`);
-        }
-
-        const data: GetPartiesResponse = await response.json();
-        // console.log('✅ Raw parties response:', data);
-
-        if (!data.parties || !Array.isArray(data.parties)) {
-            // console.error('❌ Invalid parties data structure:', data);
-            throw new Error('Invalid response structure: parties not found or not an array');
-        }
-
-        // console.log('✅ Parties fetched successfully:', data.parties.length, 'parties');
-        return data.parties;
-    } catch (error) {
-        // console.error('❌ Error fetching parties:', error);
-        throw error;
-    }
-};
-
 // Function to upvote a post
 const upvotePost = async (postId: number): Promise<{ new_upvotes: number; action: string }> => {
     try {
@@ -548,7 +506,6 @@ export default function HomePage() {
     const [activeNotificationCategory, setActiveNotificationCategory] = useState("All");
 
     // scrollContainerRef useRef()
-    const categoriesScrollRef = useRef<HTMLDivElement>(null);
     const searchCategoriesScrollRef = useRef<HTMLDivElement>(null);
     const notificationCategoriesScrollRef = useRef<HTMLDivElement>(null);
     const postsContainerRef = useRef<HTMLDivElement>(null);
@@ -568,9 +525,6 @@ export default function HomePage() {
     // Tab state for filtering candidates
     const [selectedTab, setSelectedTab] = useState<string>("all");
 
-    // Tab state for filtering parties
-    const [selectedPartyTab, setSelectedPartyTab] = useState<string>("all");
-
     // Function to filter candidates based on selected tab
     const getFilteredCandidates = () => {
         if (selectedTab === "all") return candidates;
@@ -579,23 +533,10 @@ export default function HomePage() {
         return candidates;
     };
 
-    // Function to filter parties based on selected tab
-    const getFilteredParties = () => {
-        if (selectedPartyTab === "all") return parties;
-        if (selectedPartyTab === "alice") return parties.filter(party => party.structure === "Alice SRC");
-        if (selectedPartyTab === "east-london") return parties.filter(party => party.structure === "East London SRC");
-        return parties;
-    };
-
     // posts state for fetched posts from database
     const [posts, setPosts] = useState<Post[]>([]);
     const [isLoadingPosts, setIsLoadingPosts] = useState(true);
     const [postsError, setPostsError] = useState<string | null>(null);
-
-    // parties state for fetched parties from database
-    const [parties, setParties] = useState<Party[]>([]);
-    const [isLoadingParties, setIsLoadingParties] = useState(true);
-    const [partiesError, setPartiesError] = useState<string | null>(null);
 
     // voting state to track user interactions
     const [votingState, setVotingState] = useState<{ [key: number]: 'upvoted' | 'downvoted' | null }>({});
@@ -672,13 +613,6 @@ export default function HomePage() {
 
     // useWindowSize
     const { width } = useWindowSize();
-
-    // Generate categories including party names
-    const currentUserCategories = React.useMemo(() => {
-        const baseCategories = ['All'];
-        const partyCategories = parties.map(party => party.party_name);
-        return [...baseCategories, ...partyCategories];
-    }, [parties]);
 
     // Theme support
     const { theme, resolvedTheme } = useTheme();
@@ -961,27 +895,6 @@ export default function HomePage() {
         loadCandidates();
     }, []);
 
-    // Fetch parties from the database
-    useEffect(() => {
-        const loadParties = async () => {
-            try {
-                // console.log('🚀 Starting to load parties...');
-                setIsLoadingParties(true);
-                setPartiesError(null);
-                const fetchedParties = await fetchAllParties();
-                // console.log('✅ Parties loaded successfully:', fetchedParties);
-                setParties(fetchedParties);
-            } catch (error) {
-                // console.error('❌ Error loading parties:', error);
-                setPartiesError('Failed to load parties. Please try again later.');
-            } finally {
-                setIsLoadingParties(false);
-                // console.log('🔄 Parties loading complete');
-            }
-        };
-
-        loadParties();
-    }, []);
 
     // Infinite scroll using Intersection Observer
     useEffect(() => {
@@ -1167,55 +1080,11 @@ export default function HomePage() {
             </header>
 
 
-            {/* Categories Bar */}
-            <div className="border-b fixed top-[4rem] left-0 right-0 z-40 bg-background">
-                <div className="w-full relative bg-background">
-
-                    {/* Left Arrow And Explore Button */}
-                    <div className="absolute bg-background left-0 top-0 h-full  z-10 hover:from-background hover:via-background flex items-center justify-around gap-2 cursor-pointer">
-                        <button
-                            onClick={() => scroll("left", categoriesScrollRef)}
-                            className="flex items-center justify-center cursor-pointer hidden md:block"
-                        >
-                            <ChevronLeftIcon className="h-6 w-6 text-primary" />
-                        </button>
-                    </div>
-
-                    {/* Categories Container */}
-                    <div
-                        ref={categoriesScrollRef}
-                        className="md:ml-10 flex items-center justify-start space-x-2 py-3 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] px-4"
-                    >
-                        {currentUserCategories.map((category) => (
-                            <button
-                                key={category}
-                                onClick={() => setActiveCategory(category)}
-                                className={`cursor-grab whitespace-nowrap text-sm font-medium transition-colors ${activeCategory === category
-                                    ? "text-primary-foreground bg-primary px-4 py-2 rounded-sm"
-                                    : "text-primary bg-muted hover:text-primary hover:bg-muted px-4 py-2 rounded-sm"
-                                    }`}
-                            >
-                                {category}
-                            </button>
-                        ))}
-                    </div>
-
-                    {/* Right Arrow */}
-                    <button
-                        onClick={() => scroll("right", categoriesScrollRef)}
-                        className="hidden md:block cursor-pointer absolute right-0 top-0 h-full w-6 z-10 bg-gradient-to-l from-background via-background to-transparent hover:from-background hover:via-background flex items-center justify-center"
-                    >
-                        <ChevronRightIcon className="h-6 w-6 text-primary" />
-                    </button>
-                </div>
-            </div>
-
-
             {/* Main Content */}
-            <main className="flex-1 flex bg-muted mt-[8rem]">
+            <main className="flex-1 flex bg-muted mt-[4rem]">
 
                 {/* Left Section - 20% */}
-                <section className="hidden xl:block w-[20%] border-r bg-muted p-4 fixed h-[calc(100vh-8rem)] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+                <section className="hidden xl:block w-[20%] border-r bg-muted p-4 fixed h-[calc(100vh-4rem)] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
 
                     {/* Popular Councillors Heading */}
                     <h2 className="text-lg font-semibold mb-4">Popular Councillors</h2>
@@ -1336,8 +1205,8 @@ export default function HomePage() {
                     )}
                 </section>
 
-                {/* Middle Section - 50% */}
-                <section className="w-full xl:w-[50%] xl:ml-[20%] border-r bg-muted p-4 sm:p-6 md:p-8 xl:p-10">
+                {/* Middle Section - 80% (fills space previously used by Top Parties) */}
+                <section className="w-full xl:w-[80%] xl:ml-[20%] border-r bg-muted p-4 sm:p-6 md:p-8 xl:p-10">
 
                     {/* 'What's On Your Mind?' Container */}
                     <Link href="/home/add">
@@ -1735,98 +1604,7 @@ export default function HomePage() {
                 </section>
 
 
-                {/* Right Section - 30% */}
-                <section className="hidden xl:block w-[28%] bg-muted p-4 fixed right-4 h-[calc(100vh-8rem)] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
 
-                    {/* Top Parties Heading */}
-                    <h2 className="text-lg font-semibold mb-4">Top Parties</h2>
-
-                    {/* SRC Filter Tabs for Parties */}
-                    <Tabs value={selectedPartyTab} onValueChange={setSelectedPartyTab} className="mb-4">
-                        <TabsList className="grid w-full grid-cols-3">
-                            <TabsTrigger value="all" className="text-xs">All</TabsTrigger>
-                            <TabsTrigger value="alice" className="text-xs">Alice</TabsTrigger>
-                            <TabsTrigger value="east-london" className="text-xs">East London</TabsTrigger>
-                        </TabsList>
-                    </Tabs>
-                    <div className="space-y-3">
-                        {isLoadingParties ? (
-                            // Loading state for parties
-                            <div className="space-y-3">
-                                {[...Array(5)].map((_, index) => (
-                                    <div key={index} className="bg-background rounded-lg p-3 shadow-sm animate-pulse">
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-10 h-10 rounded-full bg-gray-300"></div>
-                                            <div className="space-y-2 flex-1">
-                                                <div className="h-4 bg-gray-300 rounded w-3/4"></div>
-                                                <div className="h-3 bg-gray-300 rounded w-1/2"></div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        ) : partiesError ? (
-                            // Error state for parties
-                            <div className="text-center text-muted-foreground py-4">
-                                <p className="text-sm">{partiesError}</p>
-                            </div>
-                        ) : getFilteredParties().length === 0 ? (
-                            // Empty state for parties
-                            <div className="text-center text-muted-foreground py-4">
-                                <p className="text-sm">
-                                    {selectedPartyTab === "all" ? "No parties found" :
-                                     selectedPartyTab === "alice" ? "No Alice SRC parties found" :
-                                     "No East London SRC parties found"}
-                                </p>
-                            </div>
-                        ) : (
-                            // Parties mapping
-                            getFilteredParties().slice(0, 10).map((party, index) => (
-                                <motion.div
-                                    key={party.id}
-                                    whileHover={{ scale: 1.04 }}
-                                    whileTap={{ scale: 0.95 }}
-                                    className="bg-background rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow cursor-pointer"
-                                    onClick={() => router.push(`/home/parties/${party.id}`)}
-                                >
-                                    {/* Party Container */}
-                                    <div className="flex flex-col h-full">
-                                        {/* Party Title & Leader */}
-                                        <div className="flex items-start justify-between">
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center bg-blue-50 dark:bg-blue-900/20">
-                                                    {party.logo ? (
-                                                        <Image
-                                                            src={party.logo}
-                                                            alt={party.party_name}
-                                                            width={40}
-                                                            height={40}
-                                                            className="object-cover"
-                                                        />
-                                                    ) : (
-                                                        <span className="text-blue-500 text-xs font-bold">
-                                                            {party.party_name.charAt(0)}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                <div>
-                                                    <span className="text-primary font-semibold truncate max-w-[20ch] text-sm">
-                                                        {party.party_name}
-                                                    </span>
-                                                    <div>
-                                                        <span className="text-sm text-muted-foreground truncate max-w-[25ch] line-clamp-1">
-                                                            {party.party_leader || 'Leadership TBA'}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </motion.div>
-                            ))
-                        )}
-                    </div>
-                </section>
             </main>
 
 

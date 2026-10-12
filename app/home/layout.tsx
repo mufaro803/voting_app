@@ -36,6 +36,8 @@ import { isAdminUser, isPartyUser, isCandidateUser, getDashboardRoute } from '@/
 
 const navigation = [
     { name: 'Home', href: '/home', icon: House },
+    { name: 'SRC', href: '/home/src', icon: Users },
+    { name: 'faculty', href: '/home/faculty', icon: BookOpen },
     { name: 'Parties', href: '/home/parties', icon: UsersRound },
     { name: 'Post', href: '/home/add', icon: Plus },
     { name: 'Voting', href: '/home/voting', icon: Archive },
