@@ -177,6 +177,24 @@ interface GetPartiesResponse {
     count: number;
 }
 
+// Interface for Candidate data from backend (faculty elections)
+interface Candidate {
+    id: number;
+    candidate_name: string;
+    department?: string;
+    structure?: string;
+    manifesto?: string;
+    votes: number;
+    supporters_count?: number;
+    profile_picture?: string;
+}
+
+interface GetCandidatesResponse {
+    message: string;
+    candidates: Candidate[];
+    count: number;
+}
+
 
 
 export default function MagazinesPage() {
@@ -233,6 +251,13 @@ export default function MagazinesPage() {
     const [activeStructureTab, setActiveStructureTab] = useState<string>('ISRC'); // Main content tabs
     const [leaderboardTab, setLeaderboardTab] = useState<string>('ISRC'); // Leaderboard tabs
 
+    // Voting type and faculty elections
+    const [votingTypeTab, setVotingTypeTab] = useState<string>('party');
+    const [facultyTab, setFacultyTab] = useState<string>('Law');
+    const [candidates, setCandidates] = useState<Candidate[]>([]);
+    const [isLoadingCandidates, setIsLoadingCandidates] = useState(true);
+    const [candidatesError, setCandidatesError] = useState<string | null>(null);
+
 
 
     // setTheme useTheme()
@@ -262,6 +287,33 @@ export default function MagazinesPage() {
         };
 
         loadParties();
+    }, []);
+
+    // Fetch candidates for faculty elections
+    useEffect(() => {
+        const loadCandidates = async () => {
+            try {
+                setIsLoadingCandidates(true);
+                setCandidatesError(null);
+                const response = await fetch(`${API_BASE_URL}/somaapp/get-all-candidates/`, {
+                    method: 'GET',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                });
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const data: GetCandidatesResponse = await response.json();
+                setCandidates(Array.isArray(data.candidates) ? data.candidates : []);
+            } catch (error) {
+                console.error('Error loading candidates:', error);
+                setCandidatesError('Failed to load candidates. Please try again later.');
+            } finally {
+                setIsLoadingCandidates(false);
+            }
+        };
+
+        loadCandidates();
     }, []);
 
     // Set initial tabs based on user's structure
@@ -382,6 +434,7 @@ export default function MagazinesPage() {
             'DA': { bg: 'bg-blue-100', button: 'bg-blue-600 hover:bg-blue-700', accent: 'text-blue-600' },
             'Economic Freedom Fighters': { bg: 'bg-red-100', button: 'bg-red-600 hover:bg-red-700', accent: 'text-red-600' },
             'EFF': { bg: 'bg-red-100', button: 'bg-red-600 hover:bg-red-700', accent: 'text-red-600' },
+            'EEF': { bg: 'bg-red-100', button: 'bg-red-600 hover:bg-red-700', accent: 'text-red-600' },
             'Inkatha Freedom Party': { bg: 'bg-green-100', button: 'bg-green-600 hover:bg-green-700', accent: 'text-green-600' },
             'IFP': { bg: 'bg-green-100', button: 'bg-green-600 hover:bg-green-700', accent: 'text-green-600' },
             'Freedom Front Plus': { bg: 'bg-orange-100', button: 'bg-orange-600 hover:bg-orange-700', accent: 'text-orange-600' },
@@ -449,6 +502,7 @@ export default function MagazinesPage() {
             'African National Congress': 'ANC',
             'Democratic Alliance': 'DA',
             'Economic Freedom Fighters': 'EFF',
+            'EEF': 'EEF',
             'Inkatha Freedom Party': 'IFP',
             'Freedom Front Plus': 'FF+',
             'United Democratic Movement': 'UDM',
@@ -458,44 +512,87 @@ export default function MagazinesPage() {
         return shortNames[partyName] || partyName;
     };
 
+    // Voting tab: show EEF (replacing ANC) at the top of party lists
+    const applyVotingPartyOverride = (partyList: Party[]) => {
+        const updated = [...partyList];
+        const ancIndex = updated.findIndex(
+            (party) => party.party_name === 'ANC' || party.party_name.includes('ANC') || party.party_name === 'African National Congress'
+        );
+        if (ancIndex !== -1) {
+            const [ancParty] = updated.splice(ancIndex, 1);
+            updated.unshift({ ...ancParty, party_name: 'EEF' });
+        }
+        return updated;
+    };
+
     // Filter parties based on active structure tab for main content
     const getMainContentFilteredParties = () => {
+        let filtered: Party[];
         if (activeStructureTab === 'ISRC') {
-            return parties.filter(party => party.structure === 'ISRC' || !party.structure);
+            filtered = parties.filter(party => party.structure === 'ISRC' || !party.structure);
         } else if (activeStructureTab === currentUser.structure) {
             // Show user's structure parties + ISRC parties
-            return parties.filter(party =>
+            filtered = parties.filter(party =>
                 party.structure === currentUser.structure ||
                 party.structure === 'ISRC' ||
                 !party.structure
             );
         } else {
-            return parties.filter(party =>
+            filtered = parties.filter(party =>
                 party.structure === activeStructureTab ||
                 party.structure === 'ISRC' ||
                 !party.structure
             );
         }
+        return applyVotingPartyOverride(filtered);
     };
 
     // Filter parties based on leaderboard tab
     const getLeaderboardFilteredParties = () => {
+        let filtered: Party[];
         if (leaderboardTab === 'ISRC') {
-            return parties.filter(party => party.structure === 'ISRC' || !party.structure);
+            filtered = parties.filter(party => party.structure === 'ISRC' || !party.structure);
         } else if (leaderboardTab === currentUser.structure) {
             // Show user's structure parties + ISRC parties
-            return parties.filter(party =>
+            filtered = parties.filter(party =>
                 party.structure === currentUser.structure ||
                 party.structure === 'ISRC' ||
                 !party.structure
             );
         } else {
-            return parties.filter(party =>
+            filtered = parties.filter(party =>
                 party.structure === leaderboardTab ||
                 party.structure === 'ISRC' ||
                 !party.structure
             );
         }
+
+        return applyVotingPartyOverride(filtered);
+    };
+
+    // Faculty elections: example faculties and independent candidates
+    const facultyExamples = ['Law', 'Economics', 'Accounting Sciences'];
+
+    const getFacultyCandidates = (faculty: string): Candidate[] => {
+        const independents: Record<string, Candidate[]> = {
+            'Law': [
+                { id: 2001, candidate_name: 'Independent Candidate 1', department: 'Independent Candidate', structure: 'Faculty of Law', manifesto: 'Focused on fair representation and student support in the Faculty of Law.', votes: 0 },
+                { id: 2002, candidate_name: 'Independent Candidate 2', department: 'Independent Candidate', structure: 'Faculty of Law', manifesto: 'Committed to transparency and accessible academic resources.', votes: 0 },
+                { id: 2003, candidate_name: 'Independent Candidate 3', department: 'Independent Candidate', structure: 'Faculty of Law', manifesto: 'Advocating for clear communication and practical student services.', votes: 0 },
+            ],
+            'Economics': [
+                { id: 2101, candidate_name: 'Independent Candidate 1', department: 'Independent Candidate', structure: 'Faculty of Economics', manifesto: 'Focused on accountable governance and opportunities in Economics.', votes: 0 },
+                { id: 2102, candidate_name: 'Independent Candidate 2', department: 'Independent Candidate', structure: 'Faculty of Economics', manifesto: 'Committed to better academic resources and student development.', votes: 0 },
+                { id: 2103, candidate_name: 'Independent Candidate 3', department: 'Independent Candidate', structure: 'Faculty of Economics', manifesto: 'Advocating for transparency and practical support for students.', votes: 0 },
+            ],
+            'Accounting Sciences': [
+                { id: 2201, candidate_name: 'Independent Candidate 1', department: 'Independent Candidate', structure: 'Faculty of Accounting Sciences', manifesto: 'Focused on integrity and student support in Accounting Sciences.', votes: 0 },
+                { id: 2202, candidate_name: 'Independent Candidate 2', department: 'Independent Candidate', structure: 'Faculty of Accounting Sciences', manifesto: 'Committed to clear communication and academic resources.', votes: 0 },
+                { id: 2203, candidate_name: 'Independent Candidate 3', department: 'Independent Candidate', structure: 'Faculty of Accounting Sciences', manifesto: 'Advocating for transparent leadership and practical student services.', votes: 0 },
+            ],
+        };
+
+        return independents[faculty] || [];
     };
 
     // Alias for backward compatibility
@@ -643,7 +740,14 @@ export default function MagazinesPage() {
                     <div className="w-full xl:w-[72%]">
 
                         <div>
-                            {/* Political Parties Voting Section */}
+                            <Tabs value={votingTypeTab} onValueChange={setVotingTypeTab} className="w-full">
+                                <TabsList className="grid w-full grid-cols-2 mb-6">
+                                    <TabsTrigger value="party" className="text-sm font-medium">Party Elections</TabsTrigger>
+                                    <TabsTrigger value="faculty" className="text-sm font-medium">Faculty Elections</TabsTrigger>
+                                </TabsList>
+
+                                <TabsContent value="party" className="space-y-6">
+                                    {/* Political Parties Voting Section */}
                             <div className="space-y-6">
                                 <h2 className="text-2xl font-bold text-primary mb-4">Political Parties & Their Manifestos</h2>
 
@@ -951,6 +1055,90 @@ export default function MagazinesPage() {
                                         </TabsContent>
                                     )}
                                 </Tabs>
+
+                                </TabsContent>
+
+                                <TabsContent value="faculty" className="space-y-6">
+                                    <div className="space-y-6">
+                                        <h2 className="text-2xl font-bold text-primary mb-2">Faculty Elections</h2>
+                                        <p className="text-sm text-muted-foreground">Vote for faculty representatives. Example faculties include Law, Economics, and Accounting Sciences.</p>
+
+                                        <Tabs value={facultyTab} onValueChange={setFacultyTab} className="w-full">
+                                            <TabsList className="grid w-full grid-cols-3 mb-6">
+                                                {facultyExamples.map((faculty) => (
+                                                    <TabsTrigger key={faculty} value={faculty} className="text-sm font-medium">
+                                                        {faculty}
+                                                    </TabsTrigger>
+                                                ))}
+                                            </TabsList>
+
+                                            {facultyExamples.map((faculty) => {
+                                                const facultyCandidates = getFacultyCandidates(faculty);
+                                                return (
+                                                    <TabsContent key={faculty} value={faculty} className="space-y-6">
+                                                        <div className="text-sm text-muted-foreground mb-4">
+                                                            {faculty} faculty candidates (Independent)
+                                                        </div>
+
+                                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                                            {facultyCandidates.map((candidate) => (
+                                                                <motion.div
+                                                                    key={candidate.id}
+                                                                    whileHover={{ scale: 1.02 }}
+                                                                    className="bg-background rounded-lg p-6 shadow-sm border hover:shadow-md transition-all cursor-pointer"
+                                                                >
+                                                                    <div className="flex items-center gap-4 mb-4">
+                                                                        <div className="w-16 h-16 rounded-full overflow-hidden bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center">
+                                                                            {candidate.profile_picture ? (
+                                                                                <img
+                                                                                    src={candidate.profile_picture}
+                                                                                    alt={candidate.candidate_name}
+                                                                                    className="w-16 h-16 object-cover"
+                                                                                    onError={(e) => {
+                                                                                        const target = e.target as HTMLImageElement;
+                                                                                        target.style.display = 'none';
+                                                                                        target.nextElementSibling?.classList.remove('hidden');
+                                                                                    }}
+                                                                                />
+                                                                            ) : null}
+                                                                            <div className={`${candidate.profile_picture ? 'hidden' : ''} w-full h-full flex items-center justify-center text-blue-500 font-bold text-xl`}>
+                                                                                {candidate.candidate_name.split(' ').map(word => word.charAt(0)).join('').slice(0, 2)}
+                                                                            </div>
+                                                                        </div>
+                                                                        <div className="flex-1">
+                                                                            <h3 className="font-semibold text-primary line-clamp-2">{candidate.candidate_name}</h3>
+                                                                            <p className="text-sm text-gray-600">{candidate.department || faculty}</p>
+                                                                            <p className="text-xs text-gray-500 mt-1">{candidate.votes} votes</p>
+                                                                        </div>
+                                                                    </div>
+
+                                                                    <div className="space-y-3">
+                                                                        <div className="text-sm text-gray-700">
+                                                                            <h4 className="font-medium mb-2">Manifesto</h4>
+                                                                            <p className="text-xs leading-relaxed max-h-24 overflow-y-auto">
+                                                                                {candidate.manifesto || 'No manifesto available.'}
+                                                                            </p>
+                                                                        </div>
+
+                                                                        <motion.button
+                                                                            whileHover={{ scale: 1.05 }}
+                                                                            whileTap={{ scale: 0.95 }}
+                                                                            className="w-full px-4 py-2 text-white rounded-lg text-sm font-semibold transition-colors bg-blue-600 hover:bg-blue-700"
+                                                                            onClick={() => console.log(`Voted for ${candidate.candidate_name} (${faculty})`)}
+                                                                        >
+                                                                            Vote for {candidate.candidate_name}
+                                                                        </motion.button>
+                                                                    </div>
+                                                                </motion.div>
+                                                            ))}
+                                                        </div>
+                                                    </TabsContent>
+                                                );
+                                            })}
+                                        </Tabs>
+                                    </div>
+                                </TabsContent>
+                            </Tabs>
 
                                 {/* Voting Instructions */}
                                 <div className="mt-8 bg-blue-50 dark:bg-blue-900/20 rounded-lg p-6 border border-blue-200 dark:border-blue-800">

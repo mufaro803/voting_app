@@ -205,6 +205,20 @@ const SEED_POSTS: AnyRecord[] = [
         created_at: '2026-09-21T13:12:00Z', updated_at: '2026-09-21T13:12:00Z', upvotes: 37, downvotes: 0,
         comments: [],
     },
+    {
+        id: 9, username: 'ufh_blues', profile_picture: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&h=150&fit=crop&crop=face',
+        content: 'Varsity football: UFH Blues take on Walter Sisulu this Saturday, kickoff 15:00 at the Alice sports fields. The supporter bus leaves the student centre at 13:30 — first 40 students ride free. ⚽',
+        images: ['https://images.unsplash.com/photo-1517927033932-b3d18e61fb3a?w=800&h=500&fit=crop'], videos: [], is_anonymous: false,
+        created_at: '2026-09-30T08:20:00Z', updated_at: '2026-09-30T08:20:00Z', upvotes: 74, downvotes: 2,
+        comments: [],
+    },
+    {
+        id: 10, username: 'student_user', profile_picture: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&h=150&fit=crop&crop=face',
+        content: 'Netball trials for next season are open. Coach Ndlovu is looking for shooters and defenders — bring your kit to the gym on Saturday morning. 🏐',
+        images: [], videos: [], is_anonymous: false,
+        created_at: '2026-09-29T16:45:00Z', updated_at: '2026-09-29T16:45:00Z', upvotes: 45, downvotes: 1,
+        comments: [],
+    },
 ];
 
 function buildSeedImpressions() {

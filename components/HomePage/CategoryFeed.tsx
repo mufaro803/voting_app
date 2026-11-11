@@ -16,12 +16,12 @@ type FeedPost = {
     is_anonymous?: boolean;
 };
 
-export type FeedCategory = 'src' | 'faculty';
+export type FeedCategory = 'src' | 'faculty' | 'sports';
 
 /**
  * Keyword sets used to classify posts. Posts are content-only in the data
  * model, so we bucket them heuristically: a post is treated as `faculty`
- * when it matches faculty terms, otherwise `src` when it matches SRC terms.
+ * when it matches faculty terms, otherwise `sports`, otherwise `src`.
  */
 const CATEGORY_KEYWORDS: Record<FeedCategory, string[]> = {
     faculty: [
@@ -34,6 +34,18 @@ const CATEGORY_KEYWORDS: Record<FeedCategory, string[]> = {
         'manifesto', 'vote', 'voting', 'leadership', 'residence', 'housing',
         'dining', 'campus', 'fees', 'shuttle', 'booth', 'ballot', 'student',
     ],
+    sports: [
+        'sport', 'sports', 'football', 'soccer', 'rugby', 'netball', 'cricket',
+        'basketball', 'athletics', 'varsity', 'match', 'fixture', 'tournament',
+        'coach', 'team', 'league', 'player', 'gym', 'fitness', 'marathon',
+        'swimming', 'scores',
+    ],
+};
+
+const CATEGORY_LABELS: Record<FeedCategory, string> = {
+    src: 'SRC',
+    faculty: 'faculty',
+    sports: 'sports',
 };
 
 function matchesCategory(post: FeedPost, category: FeedCategory): boolean {
@@ -78,10 +90,16 @@ export function CategoryFeed({ category, title, description }: {
     }, []);
 
     const filtered = useMemo(() => {
-        // Faculty takes precedence so a post isn't shown in both feeds.
+        // Feeds are exclusive so a post isn't shown in more than one tab:
+        // faculty takes precedence, then sports, then SRC.
         return posts.filter((post) => {
             if (category === 'faculty') return matchesCategory(post, 'faculty');
-            return matchesCategory(post, 'src') && !matchesCategory(post, 'faculty');
+            if (category === 'sports') {
+                return matchesCategory(post, 'sports') && !matchesCategory(post, 'faculty');
+            }
+            return matchesCategory(post, 'src')
+                && !matchesCategory(post, 'faculty')
+                && !matchesCategory(post, 'sports');
         });
     }, [posts, category]);
 
@@ -113,7 +131,7 @@ export function CategoryFeed({ category, title, description }: {
 
             {!isLoading && !error && filtered.length === 0 && (
                 <div className="text-center py-12 text-muted-foreground">
-                    <p className="text-sm">No {category === 'src' ? 'SRC' : 'faculty'} related posts yet.</p>
+                    <p className="text-sm">No {CATEGORY_LABELS[category]} related posts yet.</p>
                 </div>
             )}
 

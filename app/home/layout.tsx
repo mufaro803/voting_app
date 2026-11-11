@@ -7,7 +7,7 @@ import {
     UserCircleIcon,
     XMarkIcon,
 } from '@heroicons/react/24/outline';
-import { GalleryVerticalEnd, House, Archive,UserRound,  Inbox, Mic, Plus, UsersRound, Book, FileText, Mic2, BookOpen, Settings, HelpCircle, LogOut, Library, Users, Gift, LinkIcon, Copy, ShieldCheck, Landmark, Megaphone } from 'lucide-react';
+import { GalleryVerticalEnd, House, Archive,UserRound,  Inbox, Mic, Plus, UsersRound, Book, FileText, Mic2, BookOpen, Settings, HelpCircle, LogOut, Library, Users, Gift, LinkIcon, Copy, ShieldCheck, Landmark, Megaphone, Trophy } from 'lucide-react';
 import {
     Sheet,
     SheetContent,
@@ -39,6 +39,7 @@ const navigation = [
     { name: 'SRC', href: '/home/src', icon: Users },
     { name: 'faculty', href: '/home/faculty', icon: BookOpen },
     { name: 'Parties', href: '/home/parties', icon: UsersRound },
+    { name: 'Sports', href: '/home/sports', icon: Trophy },
     { name: 'Post', href: '/home/add', icon: Plus },
     { name: 'Voting', href: '/home/voting', icon: Archive },
     { name: 'Profile', href: '/home/userprofile', icon: UserRound },
@@ -344,7 +345,7 @@ export default function HomeLayout({
             {typeof window !== 'undefined' && window.innerWidth <= 639 ? (
                 <div className="fixed bottom-0 left-0 right-0 bg-background border-t shadow-[0_2px_5px_-2px_rgba(0,0,0,0.30)]">
                     <nav className="flex items-center justify-around py-2">
-                        {navigation.slice(0, 4).map((item) => {
+                        {navigation.slice(0, 5).map((item) => {
                             const isActive = pathname === item.href;
                             const isPost = item.name === 'Post';
 

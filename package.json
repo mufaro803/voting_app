@@ -97,8 +97,8 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^20.11.24",
-    "@types/react": "^18.2.61",
+    "@types/node": "20.19.43",
+    "@types/react": "18.3.31",
     "@types/react-dom": "^18.2.19",
     "eslint": "^9",
     "eslint-config-next": "^16.2.3",
